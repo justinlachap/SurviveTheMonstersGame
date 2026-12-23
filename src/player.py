@@ -1,6 +1,6 @@
 import os
 import pygame
-from src.static.csts import *
+from static.csts import *
 
 
 # source: https://stackoverflow.com/questions/64867475/how-to-put-a-health-bar-over-the-sprite-in-pygame
