@@ -18,51 +18,47 @@ class Monster:
         self.projectile_x = None
         self.projectile_is_going_right = None
         self.current_throw_sprite = 0
+        self.animation_time = 0
         self.proj_sprites = []
         self.image, self.projectile_image = None, None
 
-    def update(self, player):
-        self.is_going_right = False if player.x < self.x else True
-        if self.is_going_right:
-            if self.current_sprite >= len(self.right_sprites):
-                self.current_sprite = 0
-            self.image = self.right_sprites[self.current_sprite]
+    def scroll(self, distance):
+        self.x += distance
+        if self.has_projectile:
+            self.projectile_x += distance
+
+    def update(self, player, dt):
+        self.is_going_right = self.x <= player.x
+        if self.has_projectile:
+            self.move_projectile(player, dt)
         else:
-            if self.current_sprite >= len(self.left_sprites):
-                self.current_sprite = 0
-            self.image = self.left_sprites[self.current_sprite]
-        if not self.has_projectile:
-            return None
-        self.projectile_image = self.proj_sprites[self.current_throw_sprite]
-        self.current_sprite = 0
+            self.animation_time += dt
+            while self.animation_time >= 1 / ANIMATION_FPS and not self.has_projectile:
+                self.animation_time -= 1 / ANIMATION_FPS
+                self.throw()
+        self.image = (self.right_sprites if self.is_going_right else self.left_sprites)[self.current_sprite]
+
+    def move_projectile(self, player, dt):
         if self.projectile_is_going_right:
-            if self.projectile_x - 120 > player.x:
-                self.has_projectile = False
-                self.projectile_is_going_right = None
-            else:
-                if player.image in player.left_sprites:
-                    self.projectile_x += 12
-                elif player.image in player.right_sprites:
-                    self.projectile_x += 4
-                else:
-                    self.projectile_x += 8
-        elif not self.projectile_is_going_right:
-            if self.projectile_x - 40 < player.x:
-                self.has_projectile = False
-                self.projectile_is_going_right = None
-            else:
-                if player.image in player.left_sprites:
-                    self.projectile_x -= 4
-                elif player.image in player.right_sprites:
-                    self.projectile_x -= 12
-                else:
-                    self.projectile_x -= 8
+            self.projectile_x += PROJECTILE_SPEED * dt
+            is_past_player = self.projectile_x - 120 > player.x
+        else:
+            self.projectile_x -= PROJECTILE_SPEED * dt
+            is_past_player = self.projectile_x - 40 < player.x
+        if self.projectile_x >= player.x + 85 and self.x <= player.x + 95:
+            self.has_projectile = False
+            if not player.is_jumping:
+                player.health -= PROJECTILE_DAMAGE
+        elif is_past_player:
+            self.has_projectile = False
 
     def throw(self):
-        if self.current_sprite == abs(len(self.left_sprites)) - 1:
+        if self.current_sprite == len(self.left_sprites) - 1:
             self.has_projectile = True
             self.projectile_is_going_right = self.is_going_right
             self.projectile_x = self.x + 65 if self.is_going_right else self.x - 5
+            self.current_sprite = 0
+            self.animation_time = 0
         else:
             self.current_sprite += 1
 

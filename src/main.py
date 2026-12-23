@@ -14,11 +14,10 @@ background = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
 
 player_1 = None
 monsters = None
-last_key = None
 score = 0
 surface = pygame.image.load(
     os.path.join('assets', 'Free Pixel Art Forest', 'Free Pixel Art Forest', 'Preview', 'Background.png'))
-surface = pygame.transform.scale(surface, (surface.get_width() / 1.25, surface.get_height() / 1.25))
+surface = pygame.transform.scale(surface, (surface.get_width() / 1.25, surface.get_height() / 1.25)).convert()
 controls = pygame.image.load(
     os.path.join('assets', 'controls.png'))
 controls = pygame.transform.scale(controls, (controls.get_width() / 2.5, controls.get_height() / 2.5))
@@ -33,6 +32,24 @@ color = COLOR_WHITE
 play_button = font.render(text1, True, color)
 controls_button = font.render(text2, True, color)
 buttons = [pygame.Rect(220, 240, BUTTON_WIDTH, BUTTON_WIDTH / 2), pygame.Rect(370, 240, BUTTON_WIDTH, BUTTON_WIDTH / 2)]
+
+
+def draw_scene():
+    rel_x = round(background_x) % surface.get_width()
+    background.blit(surface, (rel_x - surface.get_width(), 0))
+    if rel_x < SCREEN_WIDTH:
+        background.blit(surface, (rel_x, 0))
+
+
+def draw_player():
+    background.blit(player_1.image, (round(player_1.x), round(player_1.y)))
+
+
+def get_direction():
+    keys = pygame.key.get_pressed()
+    if keys[pygame.K_DOWN] or keys[pygame.K_s]:
+        return 0
+    return (keys[pygame.K_RIGHT] or keys[pygame.K_d]) - (keys[pygame.K_LEFT] or keys[pygame.K_a])
 
 
 def draw_menu():
@@ -75,7 +92,9 @@ def generate_new_monsters(_monsters, player):
 
 pygame.mixer.init()
 pygame.mixer.music.load(os.path.join('assets', 'sounds', 'run.wav'))
+sword_sound = pygame.mixer.Sound(os.path.join('assets', 'sounds', 'sword.mp3'))
 music = False
+clock = pygame.time.Clock()
 while True:
     pygame.display.update()
     if in_menu:
@@ -92,98 +111,74 @@ while True:
             in_menu = False
             player_1 = Player(400, 385)
             monsters = [monster.Skeleton(50), monster.Goblin(-300)]
-            last_key = None
+            clock.tick()
             score = 0
             surface = pygame.image.load(
                 os.path.join('assets', 'Free Pixel Art Forest', 'Free Pixel Art Forest', 'Preview',
                              'Background.png'))
-            surface = pygame.transform.scale(surface, (surface.get_width() / 1.25, surface.get_height() / 1.25))
+            surface = pygame.transform.scale(surface, (surface.get_width() / 1.25, surface.get_height() / 1.25)).convert()
             if not buttons[1].collidepoint(x, y):
                 continue
             background.blit(controls, (200, 400))
             pygame.display.update()
             sleep(1.5)
         continue
-    sleep(FPS)
-    rel_x = background_x % surface.get_rect().width
-    background.blit(surface, (rel_x - surface.get_rect().width, 0))
-    if rel_x < SCREEN_WIDTH:
-        background.blit(surface, (rel_x, 0))
-    draw_score()
-    player_1.readjust(background)
-    background.blit(player_1.image, (player_1.x, player_1.y))
-    for monst in monsters:
-        background.blit(monst.image, (monst.x, monst.y))
-        if not monst.has_projectile:
-            monst.update(player_1)
-            monst.throw()
-            continue
-        background.blit(monst.projectile_image, (monst.projectile_x, monst.y + 30))
-        if not (monst.projectile_x >= player_1.x + 85 and monst.x <= player_1.x + 95):
-            monst.update(player_1)
-            continue
-        monst.has_projectile = False
-        if player_1.jumping_sprite == 0:
-            player_1.health -= 15
-        monst.update(player_1)
-    # Checked once the frame is drawn, so that the last defeated monster is gone and the score is up to date
-    if score >= MONSTERS_TO_WIN:
-        pygame.mixer.music.stop()
-        music = False
-        show_end_screen('YOU WIN!')
-        in_menu = True
-        continue
+    dt = min(clock.tick(FPS) / 1000, MAX_FRAME_TIME)
     for event in pygame.event.get():
         if event.type == pygame.QUIT:
-            pygame.display.quit()
+            pygame.quit()
             exit()
         if event.type == pygame.KEYDOWN:
-            last_key = event.key
-    if last_key == pygame.K_RIGHT or last_key == pygame.K_d:
-        if not music:
-            pygame.mixer.music.play()
-            music = True
-        player_1.animate()
-        player_1.walks(True)
-        background_x -= 5
-        for monst in monsters:
-            monst.x -= 5
-    if last_key == pygame.K_LEFT or last_key == pygame.K_a:
-        if not music:
-            pygame.mixer.music.play()
-            music = True
-        player_1.animate()
-        player_1.walks(False)
-        background_x += 5
-        for monst in monsters:
-            monst.x += 5
-    if last_key == pygame.K_DOWN or last_key == pygame.K_s or not last_key:
-        if music:
-            pygame.mixer.music.stop()
-            music = False
-        if player_1.health > 0:
-            player_1.rest()
-    if last_key == pygame.K_SPACE and not player_1.attacks():
-        pygame.mixer.music.pause()
-        sound = pygame.mixer.Sound(os.path.join("assets", "sounds", "sword.mp3"))
-        sound.play()
-        last_key = None
+            if event.key in (pygame.K_UP, pygame.K_w):
+                player_1.jump()
+            elif event.key == pygame.K_SPACE:
+                player_1.attack()
+
+    direction = get_direction()
+    scroll = player_1.move(direction, dt)
+    background_x += scroll
+    for monst in monsters:
+        monst.scroll(scroll)
+    player_1.fall(dt)
+    if player_1.swing(dt):
+        sword_sound.play()
         remaining_monsters = filter_monsters(monsters, player_1)
         score += len(monsters) - len(remaining_monsters)
-        monsters = remaining_monsters
-        monsters = generate_new_monsters(monsters, player_1)
-    if (last_key == pygame.K_UP or last_key == pygame.K_w) and not player_1.jumps():
-        last_key = None
-        player_1.jumping_sprite = 0
-    if player_1.health <= 0 and score < MONSTERS_TO_WIN:
-        if music:
-            pygame.mixer.music.stop()
-            music = False
+        monsters = generate_new_monsters(remaining_monsters, player_1)
+    player_1.animate(direction, dt)
+    for monst in monsters:
+        monst.update(player_1, dt)
+
+    is_running = direction != 0 and not player_1.is_jumping
+    if is_running and not music:
+        pygame.mixer.music.play(-1)
+    elif music and not is_running:
+        pygame.mixer.music.stop()
+    music = is_running
+
+    draw_scene()
+    draw_score()
+    player_1.draw_health(background)
+    draw_player()
+    for monst in monsters:
+        background.blit(monst.image, (round(monst.x), monst.y))
+        if monst.has_projectile:
+            background.blit(monst.projectile_image, (round(monst.projectile_x), monst.y + 30))
+
+    # Checked once the frame is drawn, so that the last defeated monster is gone and the score is up to date
+    if score < MONSTERS_TO_WIN and player_1.health > 0:
+        continue
+    pygame.mixer.music.stop()
+    music = False
+    if score >= MONSTERS_TO_WIN:
+        show_end_screen('YOU WIN!')
+    else:
+        player_1.land()
         for i in range(7):
             sleep(0.2)
             player_1.dies()
-            background.blit(surface, (rel_x - surface.get_rect().width, 0))
-            background.blit(player_1.image, (player_1.x, player_1.y))
+            draw_scene()
+            draw_player()
             pygame.display.update()
         show_end_screen('GAME OVER')
-        in_menu = True
+    in_menu = True

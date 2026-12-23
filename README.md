@@ -12,7 +12,7 @@ pip install -r requirements.txt
 python src/main.py
 ```
 
-Move with the left/right arrows (or A/D), jump with up (or W), stop with down (or S) and attack with space.
+Hold the left/right arrows (or A/D) to move, jump with up (or W) and attack with space. You can move, jump and attack at the same time.
 Defeat 10 monsters before running out of health to win.
 
 Game is currently in development. Please come again soon for future releases.

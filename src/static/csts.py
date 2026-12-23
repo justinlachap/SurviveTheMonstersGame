@@ -1,4 +1,7 @@
-FPS: float = 0.05
+FPS: int = 60
+MAX_FRAME_TIME: float = 0.05
+ANIMATION_FPS: int = 20
+IDLE_ANIMATION_FPS: int = 10
 SCREEN_WIDTH: int = 742
 SCREEN_HEIGHT: int = 634
 BUTTON_WIDTH: int = 100
@@ -10,6 +13,21 @@ PLAYER_MAX_HEALTH: int = 100
 MONSTER_SCALE: float = 1.5
 PLAYER_SCALE: int = 2
 MONSTERS_TO_WIN: int = 10
+PROJECTILE_DAMAGE: int = 15
+
+# Movement, in pixels per second
+PLAYER_SPEED: int = 80
+SCROLL_SPEED: int = 100
+PROJECTILE_SPEED: int = 160
+JUMP_SPEED: int = 650
+GRAVITY: int = 2600
+# A jump pressed this many seconds before landing still counts
+JUMP_BUFFER: float = 0.12
+
+# The player stays between these positions, then only the scenery scrolls
+PLAYER_MIN_X: int = 120
+PLAYER_MAX_X: int = 400
+PLAYER_GROUND_Y: int = 385
 TITLE_FONT_SIZE: int = 48
 SCORE_FONT_SIZE: int = 24
 END_SCREEN_DURATION: float = 2.5
