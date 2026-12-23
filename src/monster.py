@@ -1,6 +1,6 @@
 import os
 import pygame
-from src.static.csts import *
+from static.csts import *
 
 
 class Monster:
