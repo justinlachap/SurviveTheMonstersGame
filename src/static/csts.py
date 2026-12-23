@@ -27,7 +27,7 @@ DEATH_DURATION: float = 0.4
 # Movement, in pixels per second
 PLAYER_SPEED: int = 80
 SCROLL_SPEED: int = 100
-PROJECTILE_SPEED: int = 160
+PROJECTILE_SPEED: int = 300
 JUMP_SPEED: int = 650
 GRAVITY: int = 2600
 # A jump pressed this many seconds before landing still counts
