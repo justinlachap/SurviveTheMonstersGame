@@ -13,6 +13,7 @@ python src/main.py
 ```
 
 Hold the left/right arrows (or A/D) to move, jump with up (or W) and attack with space. You can move, jump and attack at the same time.
+Monsters walk towards you and take several hits. Jump over what they throw, and hit them to interrupt their attack.
 Defeat 10 monsters before running out of health to win.
 
 Game is currently in development. Please come again soon for future releases.

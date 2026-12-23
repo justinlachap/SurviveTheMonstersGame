@@ -34,6 +34,14 @@ class Player(pygame.sprite.Sprite):
     def is_jumping(self):
         return self.y < PLAYER_GROUND_Y
 
+    @property
+    def center_x(self):
+        return self.x + self.image.get_width() / 2
+
+    def reaches(self, enemy):
+        distance = enemy.center_x - self.center_x
+        return -15 <= (distance if self.is_going_right else -distance) <= SWORD_REACH
+
     def jump(self):
         self.jump_buffer = JUMP_BUFFER
 
@@ -69,11 +77,12 @@ class Player(pygame.sprite.Sprite):
         """Returns True when the sword lands."""
         if not self.is_attacking:
             return False
+        hit_time = SWORD_HIT_FRAME / ANIMATION_FPS
+        lands = self.attack_time < hit_time <= self.attack_time + dt
         self.attack_time += dt
-        if self.attack_time * ANIMATION_FPS < len(self.attackR_sprites):
-            return False
-        self.is_attacking = False
-        return True
+        if self.attack_time * ANIMATION_FPS >= len(self.attackR_sprites):
+            self.is_attacking = False
+        return lands
 
     def animate(self, direction, dt):
         self.animation_time += dt

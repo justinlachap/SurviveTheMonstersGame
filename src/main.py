@@ -1,4 +1,4 @@
-from random import choice
+from random import choice, randint
 from sys import exit
 from time import sleep
 import monster
@@ -59,16 +59,6 @@ def draw_menu():
         background.blit(e[0], e[1])
 
 
-# On devrait faire une classe pour garder les monsters au lieu de passer par réf.
-def filter_monsters(_monsters, player):
-    def is_hit(enemy):
-        if player.is_going_right:
-            return player.x + 71 <= enemy.x < player.x + 161
-        return player.x - 90 < enemy.x <= player.x + 44
-
-    return [enemy for enemy in _monsters if not is_hit(enemy)]
-
-
 def draw_score():
     text = score_font.render('SCORE: {} / {}'.format(score, MONSTERS_TO_WIN), True, COLOR_WHITE)
     background.blit(text, (20, 20))
@@ -85,9 +75,10 @@ def show_end_screen(title):
     pygame.event.clear([pygame.MOUSEBUTTONDOWN, pygame.KEYDOWN])
 
 
-def generate_new_monsters(_monsters, player):
-    return _monsters + [choice([monster.Skeleton(player.x - 500), monster.Goblin(player.x - 500)])] if (
-                len(_monsters) < 2) else _monsters
+def generate_monster():
+    # Outside of the screen, on either side
+    x = choice([-225 - randint(0, 150), SCREEN_WIDTH + randint(0, 150)])
+    return choice([monster.Skeleton, monster.Goblin])(x)
 
 
 pygame.mixer.init()
@@ -142,12 +133,16 @@ while True:
     player_1.fall(dt)
     if player_1.swing(dt):
         sword_sound.play()
-        remaining_monsters = filter_monsters(monsters, player_1)
-        score += len(monsters) - len(remaining_monsters)
-        monsters = generate_new_monsters(remaining_monsters, player_1)
+        for monst in monsters:
+            if not monst.is_dead and player_1.reaches(monst):
+                monst.take_hit(player_1.is_going_right)
+                score += monst.is_dead
     player_1.animate(direction, dt)
     for monst in monsters:
         monst.update(player_1, dt)
+    monsters = [monst for monst in monsters if not monst.is_gone]
+    while sum(not monst.is_dead for monst in monsters) < MONSTERS_AT_ONCE:
+        monsters.append(generate_monster())
 
     is_running = direction != 0 and not player_1.is_jumping
     if is_running and not music:
@@ -161,9 +156,7 @@ while True:
     player_1.draw_health(background)
     draw_player()
     for monst in monsters:
-        background.blit(monst.image, (round(monst.x), monst.y))
-        if monst.has_projectile:
-            background.blit(monst.projectile_image, (round(monst.projectile_x), monst.y + 30))
+        monst.draw(background)
 
     # Checked once the frame is drawn, so that the last defeated monster is gone and the score is up to date
     if score < MONSTERS_TO_WIN and player_1.health > 0:
