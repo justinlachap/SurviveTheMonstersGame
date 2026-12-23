@@ -386,7 +386,9 @@ class Level:
             room.break_brick(column, row)
         elif char in BLOCKS:
             room.grid[row][column] = 'U'
-            item = Item(BLOCKS[char], x, row * TILE, pops=True)
+            # The bonus falls under the block, where the player is: above, it could be out of reach or in the ceiling
+            item = Item(BLOCKS[char], x, (row + 1) * TILE + 30, pops=True)
+            item.vx = item.vy = 0
             if item.kind == 'coin':
                 self.gain(item)
             else:
