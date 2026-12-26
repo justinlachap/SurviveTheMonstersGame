@@ -126,7 +126,8 @@ class Room:
         elif char == '>':
             self.platforms.append(Platform(column, row, move_x=4 * TILE))
         elif char == 'v':
-            self.platforms.append(Platform(column, row, move_y=4 * TILE))
+            # Never low enough to plunge whoever stands on it into the pit
+            self.platforms.append(Platform(column, min(row, ROWS - 7), move_y=4 * TILE))
         elif char == 'x':
             self.platforms.append(CrumblingPlatform(column, row))
         elif char.isdigit():
@@ -158,6 +159,17 @@ class Room:
 
     def is_dangerous(self, column, row):
         return self.tile(column, row) in (SPIKES, LIQUID)
+
+    def has_floor_below(self, body):
+        """Tells whether a body standing on a thin platform can go down without falling into a pit or on spikes."""
+        def is_safe(column):
+            for row in range(math.floor(body.bottom / TILE) + 1, ROWS):
+                if self.is_solid(column, row) or self.is_thin(column, row):
+                    return True
+                if self.is_dangerous(column, row):
+                    return False
+            return False
+        return all(is_safe(column) for column in body.columns())
 
     def is_icy(self, body):
         return self.theme == 'peaks'

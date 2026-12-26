@@ -17,6 +17,7 @@ class Body:
         self.bumped = None
         # The moving platform the body stands on
         self.platform = None
+        # Whether the body goes down through the thin tiles
         self.drops = False
 
     @property
@@ -73,7 +74,7 @@ class Body:
             return
         for platform in room.platforms:
             is_above = old_bottom <= platform.y - min(platform.dy, 0) + 4
-            if (platform.is_solid and is_above and self.bottom >= platform.y and not self.drops
+            if (platform.is_solid and is_above and self.bottom >= platform.y
                     and self.x < platform.x + platform.width and self.x + self.width > platform.x):
                 self.land(platform.y)
                 self.platform = platform
