@@ -43,6 +43,8 @@ JUMP_CUT: float = 0.45
 # A jump pressed this many seconds before landing, or after leaving a ledge, still counts
 JUMP_BUFFER: float = 0.12
 COYOTE_TIME: float = 0.09
+# Time needed to go through a thin platform
+DROP_DURATION: float = 0.1
 
 # Fights
 SWORD_DAMAGE: int = 35

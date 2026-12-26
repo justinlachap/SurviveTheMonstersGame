@@ -57,6 +57,7 @@ class Player(Body):
         self.attack_time = 0
         self.animation_time = 0
         self.jump_buffer = 0
+        self.drop_time = 0
         self.air_time = 0
         self.has_jumped = False
         self.invincible_time = INVINCIBLE_DURATION
@@ -94,7 +95,10 @@ class Player(Body):
             Sounds.play('jump')
         elif self.has_jumped and self.vy < -JUMP_SPEED * JUMP_CUT and self.air_time < 0.3 and not inputs.jump_held:
             self.vy = -JUMP_SPEED * JUMP_CUT
-        self.drops = inputs.down
+        self.drop_time -= dt
+        if inputs.down and self.on_ground and not self.platform and room.has_floor_below(self):
+            self.drop_time = DROP_DURATION
+        self.drops = self.drop_time > 0
         self.vy = min(self.vy + GRAVITY * dt, MAX_FALL_SPEED)
         self.move(room, dt)
 
